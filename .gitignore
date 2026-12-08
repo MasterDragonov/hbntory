@@ -1,0 +1,33 @@
+# Environment variables & secrets (CRITICAL)
+.env
+.env.*
+!.env.example
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Local databases (do not commit test DBs)
+*.db
+*.sqlite
+*.sqlite3
+
+# Testing & coverage reports
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE & OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
