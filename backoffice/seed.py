@@ -20,6 +20,7 @@ with app.app_context():
         )
         db.session.add(admin)
 
+    # Create a normal staff user from Richmond branch
     if User.query.filter_by(username="richmond_staff").first() is None:
         branch = Branch.query.filter_by(name="Richmond").first()
         normal_user = User(
