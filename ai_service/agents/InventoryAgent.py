@@ -23,6 +23,7 @@ inventory_agent = Agent(
     - Always use your MCP tools to check data before answering.
     - Do not invent or guess product names, product details, stock quantities or branch availability
     - Please keep your answer short, simple, and accurate.
+    - If you do not have an MCP tool available or a tool returns no data, reply ONLY with: "I cannot check inventory right now because no inventory tools are connected."
     """,
 
     ### connect to emersons MCP 
