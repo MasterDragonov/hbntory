@@ -1,4 +1,4 @@
-from werkzeug.security import generate_password_hash, 
+from werkzeug.security import generate_password_hash
 from app import app
 from extensions import db
 from models import Branch, User
@@ -14,11 +14,21 @@ with app.app_context():
     if User.query.filter_by(username="admin").first() is None:
         admin = User(
             username="admin",
-            password_hash=generate_password_hash("testpassword123", method="pbkdf2:sha256"),
+            password_hash=generate_password_hash("test123", method="pbkdf2:sha256"),
             role="admin",
             branch_id=None,
         )
         db.session.add(admin)
+
+    if User.query.filter_by(username="richmond_staff").first() is None:
+        branch = Branch.query.filter_by(name="Richmond").first()
+        normal_user = User(
+            username = "richmond_staff",
+            password_hash = generate_password_hash("normaluser", method="pbkdf2:sha256"),
+            role = "user",
+            branch_id = branch.id
+        )
+        db.session.add(normal_user)
 
     db.session.commit()
     print("Seeded:", Branch.query.count(), "branches,", User.query.count(), "users")
