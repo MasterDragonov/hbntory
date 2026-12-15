@@ -2,12 +2,20 @@ import os
 import httpx
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 
 load_dotenv()
 
 MCP_PORT = int(os.getenv("MCP_PORT", 8001))
 PRODUCT_API_URL = os.getenv("PRODUCT_API_URL", "http://localhost:5001").rstrip("/")
 BACKOFFICE_API_URL = os.getenv("BACKOFFICE_API_URL", "http://localhost:8002").rstrip("/")
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql://hbntory:hbntory_pass@localhost:5432/hbntory_db",
+)
+
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
 # Initialize FastMCP on 0.0.0.0 so Docker containers can reach it
 mcp = MCPServer("ProductCatalogServer")
@@ -112,105 +120,116 @@ async def get_product_details(identifier: str) -> str:
         return f"Error: Unexpected failure retrieving product details ({str(e)})."
 
 @mcp.tool()
-async def check_product_stock(product_id: str) -> str:
-    """Check stock quantities across all store branches for a specific product ID."""
-    url = f"{BACKOFFICE_API_URL}/internal/stock/product/{product_id}"
+def check_product_stock(sku: str) -> str:
+    """Check stock quantities across all store branches for a specific product SKU (e.g., 'HB-LAP-1001')."""
+    clean_sku = sku.strip().upper()
+    query = text("""
+        SELECT b.id AS branch_id, b.name AS branch_name, s.quantity
+        FROM stock s
+        JOIN branches b ON s.branch_id = b.id
+        WHERE UPPER(s.product_sku) = :sku
+        ORDER BY b.name
+    """)
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(url)
-            if response.status_code == 404:
-                return f"No stock records found for product ID '{product_id}'."
-            response.raise_for_status()
-            records = response.json()
+        with engine.connect() as conn:
+            rows = conn.execute(query, {"sku": clean_sku}).mappings().all()
 
-        if not records:
-            return f"Product ID '{product_id}' has zero stock across all branches."
+        if not rows:
+            return f"No stock records found for SKU '{clean_sku}' at any branch."
 
-        lines = [f"Stock levels for Product ID '{product_id}':"]
-        for r in records:
-            lines.append(f"- Branch {r['branch_id']} ({r.get('branch_name', 'Unknown')}): {r['quantity']} units")
+        lines = [f"Stock levels for SKU '{clean_sku}':"]
+        for row in rows:
+            lines.append(f"- Branch {row['branch_id']} ({row['branch_name']}): {row['quantity']} units")
         return "\n".join(lines)
 
-    except httpx.ConnectError:
-        return "Error: Backoffice stock service is currently unavailable."
-    except httpx.TimeoutException:
-        return "Error: Request to the Backoffice stock service timed out."
-    except httpx.HTTPStatusError as e:
-        return f"Error: Backoffice service returned HTTP {e.response.status_code}."
+    except SQLAlchemyError as e:
+        return f"Error: Database query failed while checking product stock ({e.__class__.__name__})."
 
 
 @mcp.tool()
-async def get_branch_stock(branch_id: int) -> str:
-    """List all products and stock quantities available at a specific store branch."""
-    url = f"{BACKOFFICE_API_URL}/internal/stock/branch/{branch_id}"
+def get_branch_stock(branch_id: int) -> str:
+    """List all product SKUs and stock quantities available at a specific store branch."""
+    query = text("""
+        SELECT b.name AS branch_name, s.product_sku, s.quantity
+        FROM branches b
+        LEFT JOIN stock s ON b.id = s.branch_id
+        WHERE b.id = :branch_id
+        ORDER BY s.product_sku
+    """)
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(url)
-            if response.status_code == 404:
-                return f"Error: Branch ID '{branch_id}' was not found."
-            response.raise_for_status()
-            data = response.json()
+        with engine.connect() as conn:
+            rows = conn.execute(query, {"branch_id": branch_id}).mappings().all()
 
-        items = data.get("items", [])
-        branch_name = data.get("branch_name", f"Branch {branch_id}")
+        if not rows:
+            return f"Error: Branch ID '{branch_id}' was not found."
+
+        branch_name = rows[0]["branch_name"]
+        items = [r for r in rows if r["product_sku"] is not None]
 
         if not items:
-            return f"{branch_name} currently has no recorded stock."
+            return f"Branch {branch_id} ({branch_name}) currently has no recorded stock."
 
-        lines = [f"Inventory for {branch_name} (ID: {branch_id}):"]
+        lines = [f"Inventory for Branch {branch_id} ({branch_name}):"]
         for item in items:
-            lines.append(f"- Product ID {item['product_id']}: {item['quantity']} units")
+            lines.append(f"- SKU {item['product_sku']}: {item['quantity']} units")
         return "\n".join(lines)
 
-    except httpx.ConnectError:
-        return "Error: Backoffice stock service is currently unavailable."
-    except httpx.TimeoutException:
-        return "Error: Request to the Backoffice stock service timed out."
-    except httpx.HTTPStatusError as e:
-        return f"Error: Backoffice service returned HTTP {e.response.status_code}."
+    except SQLAlchemyError as e:
+        return f"Error: Database query failed while fetching branch stock ({e.__class__.__name__})."
 
 
 @mcp.tool()
-async def check_shopping_list(product_ids: list[str]) -> str:
-    """Check which branches have all requested product IDs in stock (quantity > 0)."""
-    if not product_ids:
-        return "Error: Please provide at least one product ID in the shopping list."
+def check_shopping_list(skus: list[str]) -> str:
+    """Check which branches have all requested product SKUs in stock (quantity > 0)."""
+    clean_skus = list({s.strip().upper() for s in skus if s.strip()})
+    if not clean_skus:
+        return "Error: Please provide at least one product SKU in the shopping list."
 
-    url = f"{BACKOFFICE_API_URL}/internal/stock/shopping-list"
+    query = text("""
+        SELECT b.id AS branch_id, b.name AS branch_name, UPPER(s.product_sku) AS sku, s.quantity
+        FROM branches b
+        JOIN stock s ON b.id = s.branch_id
+        WHERE UPPER(s.product_sku) IN :skus AND s.quantity > 0
+    """)
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.post(url, json={"product_ids": list(set(product_ids))})
-            response.raise_for_status()
-            result = response.json()
+        with engine.connect() as conn:
+            rows = conn.execute(query, {"skus": tuple(clean_skus)}).mappings().all()
 
-        full_matches = result.get("full_matches", [])
-        partial_matches = result.get("partial_matches", [])
+        branch_inventory: dict[int, dict] = {}
+        for row in rows:
+            b_id = row["branch_id"]
+            if b_id not in branch_inventory:
+                branch_inventory[b_id] = {"name": row["branch_name"], "items": {}}
+            branch_inventory[b_id]["items"][row["sku"]] = row["quantity"]
+
+        full_matches = []
+        partial_matches = []
+
+        for b_id, data in branch_inventory.items():
+            found = data["items"]
+            missing = [s for s in clean_skus if s not in found]
+            if not missing:
+                detail = ", ".join(f"{s} ({qty})" for s, qty in found.items())
+                full_matches.append(f"- Branch {b_id} ({data['name']}): All items in stock [{detail}]")
+            else:
+                partial_matches.append(f"- Branch {b_id} ({data['name']}): Missing {', '.join(missing)}")
 
         if not full_matches and not partial_matches:
             return "None of the requested items are currently in stock at any branch."
 
         output = []
         if full_matches:
-            lines = [f"- Branch {b['branch_id']} ({b['branch_name']}): All items in stock" for b in full_matches]
-            output.append("Branches with ALL items in stock:\n" + "\n".join(lines))
+            output.append("Branches with ALL items in stock:\n" + "\n".join(full_matches))
         else:
             output.append("No single branch has every item in stock.")
 
         if partial_matches:
-            lines = [
-                f"- Branch {b['branch_id']} ({b['branch_name']}): Missing {', '.join(b['missing'])}"
-                for b in partial_matches
-            ]
-            output.append("\nBranches with partial stock:\n" + "\n".join(lines))
+            output.append("\nBranches with partial stock:\n" + "\n".join(partial_matches))
 
         return "\n".join(output)
 
-    except httpx.ConnectError:
-        return "Error: Backoffice stock service is currently unavailable."
-    except httpx.TimeoutException:
-        return "Error: Request to the Backoffice stock service timed out."
-    except httpx.HTTPStatusError as e:
-        return f"Error: Backoffice service returned HTTP {e.response.status_code}."
+    except SQLAlchemyError as e:
+        return f"Error: Database query failed while evaluating shopping list ({e.__class__.__name__})."
 
 
 if __name__ == "__main__":
