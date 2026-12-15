@@ -2,7 +2,7 @@ import os
 import httpx
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 load_dotenv()
@@ -190,7 +190,7 @@ def check_shopping_list(skus: list[str]) -> str:
         FROM branches b
         JOIN stock s ON b.id = s.branch_id
         WHERE UPPER(s.product_sku) IN :skus AND s.quantity > 0
-    """)
+    """).bindparams(bindparam("skus", expanding=True))
     try:
         with engine.connect() as conn:
             rows = conn.execute(query, {"skus": tuple(clean_skus)}).mappings().all()
