@@ -13,6 +13,8 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
 app.config["SECRET_KEY"] = os.environ["SESSION_SECRET"]
 db.init_app(app)
 app.register_blueprint(auth_bp)
+from stock_routes import stock_bp
+app.register_blueprint(stock_bp)
 
 # Webpage created when visiting localhost
 @app.route("/")
