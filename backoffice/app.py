@@ -1,9 +1,9 @@
 import os
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, g, redirect
 from extensions import db
-from models import Branch, User, Stock
+from models import Branch, User, Stock, ROLE_ADMIN
 from auth import auth_bp, login_required, admin_required
 
 load_dotenv()  # finds the repo-root .env
@@ -19,13 +19,11 @@ app.register_blueprint(stock_bp)
 # Webpage created when visiting localhost
 @app.route("/")
 @login_required # the guard that runs before the real page
-def hello_world():
-    return "<p>Hello, World!</p>"
-
-@app.route("/admin-test")
-@admin_required
-def admin_test():
-    return "Welcome, admin!"
+def homepage():
+    # if user is admin
+    if g.user.role == ROLE_ADMIN:
+        return redirect("/admin/users")
+    return redirect("/stock")
 
 with app.app_context():
     db.create_all()
