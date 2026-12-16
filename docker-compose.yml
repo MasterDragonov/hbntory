@@ -1,3 +1,102 @@
+version: "3.9"
+
+services:
+  # 1. Local Database (Ezekiel)
+  db:
+    image: postgres:16-alpine
+    container_name: hbntory-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hbntory}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hbntory_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-hbntory_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - hbntory-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hbntory} -d ${POSTGRES_DB:-hbntory_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Pre-built External Product API
+  external-products-api:
+    build:
+      context: ./hbntory-products-api
+      dockerfile: Dockerfile
+    container_name: hbntory-products-api
+    environment:
+      - HBN_PRODUCTS_PORT=5000
+    ports:
+      - "5001:5000"
+    networks:
+      - hbntory-net
+
+  # 3. Backoffice Backend & UI (Ezekiel & Jeiel)
+  backoffice:
+    build:
+      context: ./backoffice
+      dockerfile: Dockerfile
+    container_name: hbntory-backoffice
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-hbntory}:${POSTGRES_PASSWORD:-hbntory_pass}@db:5432/${POSTGRES_DB:-hbntory_db}
+      - PRODUCT_API_URL=http://external-products-api:5000
+    depends_on:
+      db:
+        condition: service_healthy
+      external-products-api:
+        condition: service_started
+    networks:
+      - hbntory-net
+
+  # 4. Product MCP Server (Emerson)
+  product_mcp_server:
+    build:
+      context: ./product_mcp_server
+      dockerfile: Dockerfile
+    container_name: hbntory-mcp-server
+    ports:
+      - "8001:8001"
+    environment:
+      - MCP_PORT=8001
+      - PRODUCT_API_URL=http://external-products-api:5000
+      - BACKOFFICE_API_URL=http://backoffice:8002
+    depends_on:
+      - external-products-api
+      - backoffice
+    networks:
+      - hbntory-net
+    restart: unless-stopped
+
+  # 5. AI Query Service & Client Web UI (Kalyani)
+  ai_service:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile
+    container_name: hbntory-ai-service
+    ports:
+      - "8003:8003"
+    environment:
+      - MCP_SERVER_URL=http://product_mcp_server:8001/mcp
+      - OLLAMA_API_BASE=http://docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - product_mcp_server
+    networks:
+      - hbntory-net
+
+volumes:
+  postgres_data:
+
+networks:
+  hbntory-net:
+    driver: bridge
+
 services:
   db:
     image: postgres:16
