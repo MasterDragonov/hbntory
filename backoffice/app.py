@@ -1,14 +1,19 @@
+import os
+
+from dotenv import load_dotenv
 from flask import Flask
 from extensions import db
 from models import Branch, User, Stock
 from auth import auth_bp, login_required, admin_required
-from stock_views import stock_bp
+
+load_dotenv()  # finds the repo-root .env
 
 app = Flask(__name__)
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///backoffice.db"
-app.config["SECRET_KEY"] = "test-password-change-later123"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
+app.config["SECRET_KEY"] = os.environ["SESSION_SECRET"]
 db.init_app(app)
 app.register_blueprint(auth_bp)
+from stock_routes import stock_bp
 app.register_blueprint(stock_bp)
 
 # Webpage created when visiting localhost

@@ -1,35 +1,62 @@
+"""Run from backoffice/ with the repo .env loaded:  python seed.py
+Idempotent: running it twice creates no duplicates.
+"""
+import os
+
+from sqlalchemy import select
 from werkzeug.security import generate_password_hash
+
 from app import app
 from extensions import db
-from models import Branch, User
+from models import ROLE_ADMIN, ROLE_COMMON, Branch, Stock, User
+
+HASH_METHOD = "pbkdf2:sha256"
+
+# (branch, SKU, quantity). SKUs are real ones from the Product API.
+# HB-OLD-1301 is discontinued; HB-MON-2102 at 0 tests the "empty stock" case.
+STOCK = [
+    ("Richmond", "HB-LAP-1001", 10),
+    ("Richmond", "HB-MON-2101", 4),
+    ("Melbourne CBD", "HB-MON-2101", 7),
+    ("Melbourne CBD", "HB-SWT-6201", 3),
+    ("St Kilda", "HB-OLD-1301", 2),
+    ("St Kilda", "HB-MON-2102", 0),
+]
 
 with app.app_context():
-    # This if statement creates these branches if None are returned by Branch.query
-    if Branch.query.first() is None:
-        db.session.add(Branch(name="Melbourne CBD"))
-        db.session.add(Branch(name="Richmond"))
-        db.session.add(Branch(name="St Kilda"))
+    db.create_all()
 
-    # Creates a user named admin if None is returned by User.query
-    if User.query.filter_by(username="admin").first() is None:
-        admin = User(
-            username="admin",
-            password_hash=generate_password_hash("test123", method="pbkdf2:sha256"),
-            role="admin",
-            branch_id=None,
-        )
-        db.session.add(admin)
+    branches = {}
+    for name in ("Melbourne CBD", "Richmond", "St Kilda"):
+        branch = db.session.scalar(select(Branch).where(Branch.name == name))
+        if branch is None:
+            branch = Branch(name=name)
+            db.session.add(branch)
+        branches[name] = branch
+    db.session.flush()  # assigns ids
 
-    # Create a normal staff user from Richmond branch
-    if User.query.filter_by(username="richmond_staff").first() is None:
-        branch = Branch.query.filter_by(name="Richmond").first()
-        normal_user = User(
-            username = "richmond_staff",
-            password_hash = generate_password_hash("normaluser", method="pbkdf2:sha256"),
-            role = "user",
-            branch_id = branch.id
-        )
-        db.session.add(normal_user)
+    def ensure_user(username, password, role, branch=None):
+        if db.session.scalar(select(User).where(User.username == username)) is None:
+            db.session.add(User(
+                username=username,
+                password_hash=generate_password_hash(password, method=HASH_METHOD),
+                role=role,
+                branch_id=branch.id if branch else None,
+                is_active=True,
+            ))
+
+    ensure_user("admin", os.environ["ADMIN_PASSWORD"], ROLE_ADMIN)
+    # DEV-ONLY demo accounts
+    ensure_user("richmond_staff", "normaluser", ROLE_COMMON, branches["Richmond"])
+    ensure_user("cbd_staff", "cbd-dev-pass", ROLE_COMMON, branches["Melbourne CBD"])
+
+    for branch_name, sku, qty in STOCK:
+        branch = branches[branch_name]
+        exists = db.session.scalar(select(Stock).where(
+            Stock.branch_id == branch.id, Stock.product_sku == sku))
+        if exists is None:
+            db.session.add(Stock(branch_id=branch.id, product_sku=sku, quantity=qty))
 
     db.session.commit()
-    print("Seeded:", Branch.query.count(), "branches,", User.query.count(), "users")
+    print("Seeded:", Branch.query.count(), "branches,", User.query.count(),
+          "users,", Stock.query.count(), "stock rows")

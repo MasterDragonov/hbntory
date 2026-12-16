@@ -12,13 +12,13 @@ def get_quantity(branch_id, product_id):
 def add_stock(branch_id, product_sku, quantity):
     """Add x amount in qty of a product to a branch; return new qty"""
     # amount must be a whole number > 0
-    if not isinstance(quantity, int) or quantity <= 0:
+    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
         raise ValueError("Amount must be a positive whole number")
     # product must exist in the product api
     if not product_exists(product_sku):
         raise ValueError(f"Unknown product: {product_sku}")
 
-    row = Stock.query.filter_by(branch_id=branch_id, product_sku=product_sku).first()
+    row = Stock.query.filter_by(branch_id=branch_id, product_sku=product_sku).with_for_update().first()
     if row is None:
         # if this is the first time a branch has this sku; create new row
         row = Stock(branch_id=branch_id, product_sku=product_sku, quantity = 0)
@@ -29,10 +29,10 @@ def add_stock(branch_id, product_sku, quantity):
 
 def remove_stock(branch_id, product_sku, quantity):
     # amount must be a whole number > 0
-    if not isinstance(quantity, int) or quantity <= 0:
+    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
         raise ValueError("Amount must be a positive whole number")
 
-    row = Stock.query.filter_by(branch_id=branch_id, product_sku=product_sku).first()
+    row = Stock.query.filter_by(branch_id=branch_id, product_sku=product_sku).with_for_update().first()
 
     # if there is no row for sku or trying to go into negative stock
     if row is None or row.quantity < quantity: 
