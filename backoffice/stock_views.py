@@ -1,19 +1,15 @@
-from flask import Blueprint, session, render_template
-from auth import login_required
+from flask import Blueprint, g, render_template
+from auth import common_required
 from stock import list_branch_stock
 from product_api import list_products
 
-stock_bp = Blueprint("stock", __name__)
+stock_pages_bp = Blueprint("stock_pages", __name__)
 
-@stock_bp.route("/stock")
-@login_required
+@stock_pages_bp.route("/stock")
+@common_required
 def stock_page():
-    branch_id = session["branch_id"]
+    branch_id = g.user.branch_id
     rows = list_branch_stock(branch_id)
-    result = []
-    for stock in rows:
-        pair = (stock.product_sku, stock.quantity)
-        result.append(pair)
 
     names = {}
     # build a look up dictionary
