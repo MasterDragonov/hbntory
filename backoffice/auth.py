@@ -44,6 +44,8 @@ def login():
         # so pages know later who they are and their role
         session["user_id"] = user.id
         session["role"] = user.role
+        # saves logged-in users branch in the session so later pages can read it
+        session["branch_id"] = user.branch_id 
 
         # If user exists, not soft-deleted and password matches
         if user and user.is_active and check_password_hash(user.password_hash, password):
