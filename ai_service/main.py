@@ -1,3 +1,4 @@
+import uuid
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -34,15 +35,9 @@ class QueryRequest(BaseModel):
     # JSON format of users input question
     question: str
 
-count = 0
 
 # sends user's question to runner and returns agent's reply
 async def ask_inventory_agent(question: str) -> str:
-    # create a new id for each session
-    global count
-    count += 1
-    session_id = str(count)
-
     # grab user input, wrap into msg with user as sender
     msg = Content(role="user", parts=[Part(text=question)])
     reply = ""
@@ -51,15 +46,15 @@ async def ask_inventory_agent(question: str) -> str:
         # starts running agent, listens to each step one by one without blocking FastAPI
         async for step in runner.run_async(
             user_id="user",
-            session_id=session_id,
+            session_id=str(uuid.uuid4()),
             new_message=msg,):
 
             # only collects text from final response
-            if (step.is_final_response() and step.content is not None
-                and step.content.parts is not None):
+            if (step.is_final_response() and step.content
+                and step.content.parts):
                     # add all parts into reply
                     for part in step.content.parts:
-                        if part.text is not None:
+                        if part.text:
                             reply += part.text
 
         return reply
@@ -70,11 +65,10 @@ async def ask_inventory_agent(question: str) -> str:
 
 # receives user questions via HTTP POST and returns agent reply
 @app.post("/query")
-async def query_inventory(request: QueryRequest):
-    # blank or white space
-    if not request.question.strip():
+async def query_inventory(request: QueryRequest):    # blank or white space
+    question = request.question.strip()
+    if not question:
         return {"answer": "Please enter a question."}
-    # send question to agent hten return response
-    answer = await ask_inventory_agent(request.question.strip())
+    answer = await ask_inventory_agent(question)
     return {"answer": answer}
     
