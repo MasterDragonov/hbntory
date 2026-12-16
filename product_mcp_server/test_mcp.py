@@ -8,40 +8,45 @@ async def main():
         async with ClientSession(read_stream, write_stream) as session:
             await session.initialize()
 
-            # 1. List available tools
+            # 1. Verify all 5 tools are registered
             tools = await session.list_tools()
-            print("Available Tools:", [t.name for t in tools.tools])
+            print("1. Registered Tools:", [t.name for t in tools.tools])
 
-            # 2. Test list_products
-            print("\n--- Testing list_products ---")
-            res = await session.call_tool("list_products", {"limit": 5})
+            # 2. Catalog: list_products
+            print("\n2. --- Testing list_products (limit=3) ---")
+            res = await session.call_tool("list_products", {"limit": 3})
             print(res.content[0].text)
 
-            # 3. Test get_product_details (Valid ID from README)
-            print("\n--- Testing get_product_details (Valid) ---")
+            # 3. Catalog: get_product_details (Valid SKU)
+            print("\n3. --- Testing get_product_details (Valid: HB-LAP-1001) ---")
             res = await session.call_tool("get_product_details", {"identifier": "HB-LAP-1001"})
             print(res.content[0].text)
 
-            # 4. Test get_product_details (404 Invalid ID)
-            print("\n--- Testing get_product_details (404) ---")
+            # 4. Catalog: get_product_details (404 Invalid ID)
+            print("\n4. --- Testing get_product_details (404: INVALID-999) ---")
             res = await session.call_tool("get_product_details", {"identifier": "INVALID-999"})
             print(res.content[0].text)
 
-            # 5. Test check_product_stock
-            print("\n--- Testing check_product_stock (HB-LAP-1001) ---")
-            res = await session.call_tool("check_product_stock", {"product_id": "HB-LAP-1001"})
+            # 5. Stock (SQL): check_product_stock
+            print("\n5. --- Testing check_product_stock (sku='HB-LAP-1001') ---")
+            res = await session.call_tool("check_product_stock", {"sku": "HB-LAP-1001"})
             print(res.content[0].text)
 
-            # 6. Test get_branch_stock
-            print("\n--- Testing get_branch_stock (branch_id=1) ---")
+            # 6. Stock (SQL): get_branch_stock (Valid Branch 1)
+            print("\n6. --- Testing get_branch_stock (branch_id=1) ---")
             res = await session.call_tool("get_branch_stock", {"branch_id": 1})
             print(res.content[0].text)
 
-            # 7. Test check_shopping_list
-            print("\n--- Testing check_shopping_list ---")
+            # 7. Stock (SQL): get_branch_stock (Non-existent Branch 999)
+            print("\n7. --- Testing get_branch_stock (branch_id=999) ---")
+            res = await session.call_tool("get_branch_stock", {"branch_id": 999})
+            print(res.content[0].text)
+
+            # 8. Stock (SQL): check_shopping_list
+            print("\n8. --- Testing check_shopping_list ---")
             res = await session.call_tool(
                 "check_shopping_list",
-                {"product_ids": ["HB-LAP-1001", "HB-KEY-2001"]}
+                {"skus": ["HB-LAP-1001", "HB-MON-2101"]}
             )
             print(res.content[0].text)
 

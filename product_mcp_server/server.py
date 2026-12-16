@@ -9,7 +9,6 @@ load_dotenv()
 
 MCP_PORT = int(os.getenv("MCP_PORT", 8001))
 PRODUCT_API_URL = os.getenv("PRODUCT_API_URL", "http://localhost:5001").rstrip("/")
-BACKOFFICE_API_URL = os.getenv("BACKOFFICE_API_URL", "http://localhost:8002").rstrip("/")
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://hbntory:hbntory_pass@localhost:5432/hbntory_db",
@@ -193,7 +192,7 @@ def check_shopping_list(skus: list[str]) -> str:
     """).bindparams(bindparam("skus", expanding=True))
     try:
         with engine.connect() as conn:
-            rows = conn.execute(query, {"skus": tuple(clean_skus)}).mappings().all()
+            rows = conn.execute(query, {"skus": clean_skus}).mappings().all()
 
         branch_inventory: dict[int, dict] = {}
         for row in rows:
