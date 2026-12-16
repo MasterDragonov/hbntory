@@ -5,7 +5,6 @@ from flask import Flask, g, redirect
 from extensions import db
 from models import Branch, User, Stock, ROLE_ADMIN
 from auth import auth_bp, login_required, admin_required
-from stock_views import stock_pages_bp
 
 load_dotenv()  # finds the repo-root .env
 
@@ -16,6 +15,8 @@ db.init_app(app)
 app.register_blueprint(auth_bp)
 from stock_routes import stock_bp
 app.register_blueprint(stock_bp)
+from stock_views import stock_pages_bp
+app.register_blueprint(stock_pages_bp)
 
 # Webpage created when visiting localhost
 @app.route("/")
