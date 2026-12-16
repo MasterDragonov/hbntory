@@ -5,6 +5,7 @@ from flask import Flask, g, redirect
 from extensions import db
 from models import Branch, User, Stock, ROLE_ADMIN
 from auth import auth_bp, login_required, admin_required
+from stock_views import stock_pages_bp
 
 load_dotenv()  # finds the repo-root .env
 
