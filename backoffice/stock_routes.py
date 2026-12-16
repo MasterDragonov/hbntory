@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 import stock
 from auth import common_required
 from extensions import db
+from product_api import ProductAPIError
 
 stock_bp = Blueprint("stock", __name__)
 
@@ -34,7 +35,7 @@ def _change(fn):
         new_qty = fn(g.user.branch_id, sku, qty)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
-    except requests.exceptions.RequestException:
+    except (ProductAPIError, requests.exceptions.RequestException):
         db.session.rollback()
         return jsonify(error="Product service unavailable, try again later"), 503
     except IntegrityError:
