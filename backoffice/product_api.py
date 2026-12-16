@@ -1,6 +1,8 @@
 import requests
+import os
 
-PRODUCT_API_URL = "http://localhost:5001"
+# Use address in .env or fall back to localhost 
+PRODUCT_API_URL = os.environ.get("PRODUCT_API_URL", "http://localhost:5001")
 
 class ProductAPIError(Exception):
     """Raise when product cannot be reached or returns error"""
@@ -28,8 +30,12 @@ def product_exists(product_id):
     return True
 
 def list_products():
-    """Fetch every single product from product API; return list of dicts"""
-    # path is different from get_product path and also parameter has been increased
-    response = requests.get(f"{PRODUCT_API_URL}/api/v1/products", params={"limit": 100}, timeout = 5)
-    response.raise_for_status()
+    try:
+        response = requests.get(f"{PRODUCT_API_URL}/api/v1/products", params={"limit": 100}, timeout = 5)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        raise ProductAPIError("Product API is unavailable") from error
     return response.json()["results"] # gives only value stored under results key
+
+
+
