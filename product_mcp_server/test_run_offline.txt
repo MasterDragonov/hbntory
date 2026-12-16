@@ -1,0 +1,19 @@
+Available Tools: ['list_products', 'get_product_details', 'check_product_stock', 'get_branch_stock', 'check_shopping_list']
+
+--- Testing list_products ---
+Error: External product catalog service is currently unavailable.
+
+--- Testing get_product_details (Valid) ---
+Error: External product catalog service is currently unavailable.
+
+--- Testing get_product_details (404) ---
+Error: External product catalog service is currently unavailable.
+
+--- Testing check_product_stock (HB-LAP-1001) ---
+Error: Backoffice stock service is currently unavailable.
+
+--- Testing get_branch_stock (branch_id=1) ---
+Error: Backoffice stock service is currently unavailable.
+
+--- Testing check_shopping_list ---
+Error: Backoffice stock service is currently unavailable.
