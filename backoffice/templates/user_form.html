@@ -1,0 +1,23 @@
+<h1>New user</h1>
+<p><a href="/admin/users">Back to users</a></p>
+
+{% if error %}
+  <p style="color: red;">{{ error }}</p>
+{% endif %}
+
+<form method="POST">
+  <label for="username">Username</label>
+  <input type="text" id="username" name="username" required>
+
+  <label for="password">Password</label>
+  <input type="password" id="password" name="password" required>
+
+  <label for="branch_id">Branch</label>
+  <select id="branch_id" name="branch_id" required>
+    {% for branch in branches %}
+      <option value="{{ branch.id }}">{{ branch.name }}</option>
+    {% endfor %}
+  </select>
+
+  <button type="submit">Create user</button>
+</form>
