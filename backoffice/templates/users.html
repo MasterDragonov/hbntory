@@ -8,6 +8,7 @@
     <th>Username</th>
     <th>Role</th>
     <th>Branch</th>
+    <th>Status</th>
     <th>Actions</th>
   </tr>
   {% for user in users %}
@@ -16,10 +17,17 @@
     <td>{{ user.username }}</td>
     <td>{{ user.role }}</td>
     <td>{{ branches.get(user.branch_id, "-") }}</td>
+    <td>{{ "Active" if user.is_active else "Deactivated" }}</td>
     <td>
       {% if user.role != "admin" %}
         <a href="/admin/users/{{ user.id }}/edit">Edit</a>
 	<a href="/admin/users/{{ user.id }}/password">Reset password</a>
+      {% if user.is_active %}
+      	<form method="POST" action="/admin/users/{{ user.id }}/deactivate" style="display:inline;"
+	onsubmit="return confirm('Deactivate {{ user.username }}?');">
+        <button type="submit">Deactivate</button>
+        </form>
+        {% endif %}
       {% endif %}
     </td>
   </tr>
