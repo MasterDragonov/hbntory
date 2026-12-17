@@ -1,0 +1,130 @@
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 0 16px;
+  text-align: center;
+  background: #f7f7f7 url("background.png") center / cover fixed;
+}
+
+input {
+  padding: 8px;
+}
+
+button {
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+/* Login page: centre everything horizontally AND vertically */
+body.login-page {
+  max-width: none;
+  margin: 0;
+  min-height: 100vh;          /* body is as tall as the window */
+  display: flex;
+  flex-direction: column;     /* heading above form */
+  justify-content: center;    /* middle, top-to-bottom */
+  align-items: center;        /* middle, left-to-right */
+}
+
+/* Stack the form pieces on top of each other */
+.login-page form {
+  display: flex;
+  flex-direction: column;     /* Username, box, Password, box, button */
+  gap: 8px;
+  width: 260px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;   /* single lines instead of double boxes */
+  margin: 16px 0;
+}
+
+th, td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #ddd;   /* only a line under each row */
+  text-align: left;
+}
+
+th {
+  background: #f4f4f4;
+}
+
+td form {
+  display: inline;   /* keeps Deactivate button on the same line as the links */
+}
+
+/* Links that should look like buttons, matching the real <button> */
+.btn,
+button {
+  display: inline-block;
+  padding: 6px 14px;
+  background: #efefef;
+  border: 1px solid #999;
+  border-radius: 4px;
+  color: black;
+  text-decoration: none;   /* removes the blue underline */
+  font-size: 14px;
+  cursor: pointer;
+  margin-right: 6px;       /* space between buttons */
+}
+
+.btn:hover,
+button:hover {
+  background: #e0e0e0;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;  /* New user on the left, Log out on the right */
+  background: #e9e9e9;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.toolbar .btn {
+  margin-right: 0;
+  background: white;               /* stands out against the grey bar */
+}
+/* Toolbar can hold plain text too (stock page) */
+.toolbar {
+  align-items: center;
+}
+
+/* Error messages (replaces inline style="color: red") */
+.error {
+  color: #c0392b;
+}
+
+/* New user / Edit / Reset password forms: stacked, narrow */
+.stacked-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  margin: 0 auto;   /* centred, matching the headings */
+}
+.stacked-form button {
+  align-self: center;
+  margin-top: 8px;
+}
+
+/* Stock page form: one row that wraps on small windows */
+.stock-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.stock-form input[type="number"] {
+  width: 80px;
+}
+select {
+  padding: 8px;
+}
+#message {
+  font-weight: bold;
+}
