@@ -1,0 +1,22 @@
+<h1>Edit {{ user.username }}</h1>
+<p><a href="/admin/users">Back to users</a></p>
+
+{% if error %}
+  <p style="color: red;">{{ error }}</p>
+{% endif %}
+
+<form method="POST">
+  <label for="username">Username</label>
+  <input type="text" id="username" name="username" value="{{ user.username }}" required>
+
+  <label for="branch_id">Branch</label>
+  <select id="branch_id" name="branch_id" required>
+    {% for branch in branches %}
+      <option value="{{ branch.id }}" {% if branch.id == user.branch_id %}selected{% endif %}>
+        {{ branch.name }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <button type="submit">Save</button>
+</form>
