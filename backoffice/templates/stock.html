@@ -26,4 +26,41 @@
 
   <p id="message"></p>
 </form>
+<script>
+  // Script to modify stock when ADD is pressed
+  const form = document.getElementById("stock-form");
+  const message = document.getElementById("message");
+
+  document.getElementById("add-btn").addEventListener("click", async () => {
+    const formData = new FormData(form);   // grabs sku + quantity by their name=""
+
+    const response = await fetch("/add-stock", {
+      method: "POST",
+      body: formData,
+    });
+    const data = await response.json();
+
+    if (response.ok) {
+      message.textContent = location.reload();
+    } else {
+      message.textContent = "Error: " + JSON.stringify(data);
+    }
+  });
+  // Script to modify stock when REMOVE is pressed
+document.getElementById("remove-btn").addEventListener("click", async () => {
+  const formData = new FormData(form);
+ 
+  const response = await fetch("/remove-stock", {
+    method: "POST",
+    body: formData,
+  });
+  const data = await response.json();
+ 
+  if (response.ok) {
+    message.textContent = location.reload();
+  } else {
+    message.textContent = "Error: " + JSON.stringify(data);
+  }
+});
+</script>
 <a href="/logout">Log out</a>
