@@ -1,22 +1,21 @@
 <!DOCTYPE html>
-    <html>
-        <head>
-            <meta charset="utf-8">
-            <title>Store Inventory Assistant</title>
-        </head>
-        <body>
-            <h1>Ask about products and stock!</h1>
-            
-            <form>
-            <input 
-            type="text" 
-            id="question-input" 
-            placeholder="eg. Which branch has stock of product X?" 
-            required 
-            />
-            <button type="submit">Ask</button>
-            </form>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Store Inventory Assistant</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1>Ask about products and stock</h1>
+    
+    <form id="query-form">
+      <input type="text" id="question-input" placeholder="e.g. Which branch has stock of product X?" required/>
+      <button type="submit" id="submit-btn">Ask</button>
+    </form>
 
-            <div></div>
-        </body>
-    </html>
+    <div id="status" class="hidden"></div>
+    
+    <script src="messenger.js"></script>
+    
+  </body>
+</html>
