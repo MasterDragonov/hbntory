@@ -39,7 +39,7 @@ def create_user():
         else:
             user = User(
                 username=username,
-                password_hash=generate_password_hash(password),
+                password_hash=generate_password_hash(password, method="pbkdf2:sha256"),
                 role=ROLE_COMMON,          # admin can only create common users
                 branch_id=branch_id,
             )
@@ -104,7 +104,7 @@ def reset_password(user_id):
         elif password != confirm:
             error = "Passwords don't match."
         else:
-            user.password_hash = generate_password_hash(password)
+            user.password_hash = generate_password_hash(password, method="pbkdf2:sha256")
             db.session.commit()
             return redirect("/admin/users")
 
