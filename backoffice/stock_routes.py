@@ -1,6 +1,7 @@
 """Stock endpoints. The branch ALWAYS comes from the logged-in user, never from
 the request, so a common user cannot even name another branch."""
 from flask import Blueprint, g, jsonify, request
+import requests
 from sqlalchemy.exc import IntegrityError
 from stock import get_quantity
 from auth import common_required
@@ -8,6 +9,7 @@ from auth import common_required
 import stock
 from auth import common_required
 from extensions import db
+from product_api import ProductAPIError
 
 stock_bp = Blueprint("stock", __name__)
 
@@ -35,6 +37,9 @@ def _change(fn):
         new_qty = fn(g.user.branch_id, sku, qty)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
+    except (ProductAPIError, requests.exceptions.RequestException):
+        db.session.rollback()
+        return jsonify(error="Product service unavailable, try again later"), 503
     except IntegrityError:
         db.session.rollback()
         return jsonify(error="Conflicting update, please retry"), 409
