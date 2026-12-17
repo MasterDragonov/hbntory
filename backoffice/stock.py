@@ -46,7 +46,7 @@ def list_branch_stock(branch_id):
     """All rows of stock for a branch; sorted with SKU"""
     return (
         Stock.query
-        .filter_by(branch_id=branch_id)
+        .filter_by(branch_id=branch_id) # filter through branch_id
         .order_by(Stock.product_sku) # show them SKU order
         .all() # return rows as list
     )

@@ -2,6 +2,8 @@
 the request, so a common user cannot even name another branch."""
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
+from stock import get_quantity
+from auth import common_required
 
 import stock
 from auth import common_required
@@ -49,3 +51,15 @@ def add_stock_route():
 @common_required
 def remove_stock_route():
     return _change(stock.remove_stock)
+
+@stock_bp.route("/check-stock")
+@common_required
+def check_stock():
+    # read ?sku=... from the URL, e.g. /check-stock?sku=HB-LAP-1001
+    sku = request.args.get("sku")
+    if not sku:
+        return jsonify({"error": "sku is required"}), 400
+
+    quantity = get_quantity(g.user.branch_id, sku)
+    return jsonify({"sku": sku, "quantity": quantity})
+
