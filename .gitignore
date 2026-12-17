@@ -35,3 +35,12 @@ hbntory-product-api/
 
 # External product API clone
 hbntory-products-api/
+venv/
+.env
+__pycache__/
+venv/
+.env
+__pycache__/
+venv/
+.env
+__pycache__/
