@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <title>Backoffice Login</title>
 </head>
-<body>
-    <h1>Backoffice Login</h1>
+<body class="login-page">
+    <h1>Staff / Backoffice Login</h1>
 
     <!-- Error code shows if user does not input anything-->
     {% if error %}
@@ -18,5 +19,6 @@
         <input type="password" name="password" required>
         <button type="submit">Log in</button>
     </form>
+    <p><a class="btn" href="http://localhost:8080">&larr; Back to customer page</a></p>
 </body>
 </html>

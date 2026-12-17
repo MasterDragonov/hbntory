@@ -1,5 +1,10 @@
-<h1>Stock for branch {{ branch_name }}</h1>
-<table border="1">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<h1>Stock for {{ branch_name }} Branch</h1>
+<div class="toolbar">
+  <span>Signed in at {{ branch_name }}</span>
+  <a class="btn" href="/logout">Log out</a>
+</div>
+<table>
   <tr><th>SKU</th><th>Name</th><th>Quantity</th></tr>
   {% for s in rows %}
     <tr>
@@ -11,7 +16,8 @@
     <tr><td colspan="3">No stock yet</td></tr>
   {% endfor %}
 </table>
-<form id="stock-form">
+<h2>Update stock</h2>
+<form id="stock-form" class="stock-form">
   <label for="sku">Product</label>
   <select id="sku" name="sku">
     {% for sku, name in names.items() %}
@@ -25,8 +31,8 @@
   <button type="button" id="remove-btn">Remove</button>
   <button type="button" id="check-btn">Check quantity</button>
 
-  <p id="message"></p>
 </form>
+<p id="message"></p>
 <script>
   // Script to modify stock when ADD is pressed
   const form = document.getElementById("stock-form");
@@ -43,7 +49,7 @@
 
     if (response.ok) {
 // autorefresh the page once modifications have been set by user
-      message.textContent = location.reload();
+      location.reload();
     } else {
       message.textContent = "Error: " + JSON.stringify(data);
     }
@@ -59,7 +65,7 @@ document.getElementById("remove-btn").addEventListener("click", async () => {
   const data = await response.json();
  
   if (response.ok) {
-    message.textContent = location.reload();
+    location.reload();
   } else {
     message.textContent = "Error: " + JSON.stringify(data);
   }
@@ -79,4 +85,3 @@ document.getElementById("check-btn").addEventListener("click", async () => {
   }
 }); 
 </script>
-<a href="/logout">Log out</a>

@@ -51,5 +51,12 @@ services:
     depends_on:
       - product_mcp_server
 
+  client_web:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./client_web:/usr/share/nginx/html:ro
+
 volumes:
   pgdata:

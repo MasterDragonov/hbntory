@@ -1,11 +1,15 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <h1>New user</h1>
-<p><a href="/admin/users">Back to users</a></p>
+<div class="toolbar">
+  <a class="btn" href="/admin/users">&larr; Back to users</a>
+  <a class="btn" href="/logout">Log out</a>
+</div>
 
 {% if error %}
-  <p style="color: red;">{{ error }}</p>
+  <p class="error">{{ error }}</p>
 {% endif %}
 
-<form method="POST">
+<form method="POST" class="stacked-form">
   <label for="username">Username</label>
   <input type="text" id="username" name="username" required>
 

@@ -58,6 +58,8 @@ def edit_user(user_id):
         return "User not found", 404
     if user.role == ROLE_ADMIN:
         return "The admin account can't be edited here", 403
+    if not user.is_active:
+        return "Deactivated users can't be changed", 403
 
     branches = db.session.execute(db.select(Branch).order_by(Branch.name)).scalars().all()
     error = None
@@ -93,6 +95,8 @@ def reset_password(user_id):
         return "User not found", 404
     if user.role == ROLE_ADMIN:
         return "The admin password is set in .env, not here", 403
+    if not user.is_active:
+        return "Deactivated users can't be changed", 403
 
     error = None
     if request.method == "POST":

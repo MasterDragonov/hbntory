@@ -11,6 +11,7 @@ const statusBox = document.getElementById("status");
 form.addEventListener("submit", async (event) => {
   // stops page from refreshing
   event.preventDefault();
+  statusBox.classList.remove("hidden");
   // cannot double click
   submitBtn.disabled = true;
   statusBox.textContent = "Checking inventory, please wait...";

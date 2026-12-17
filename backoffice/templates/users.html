@@ -1,35 +1,55 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <h1>Users</h1>
-<p><a href="/logout">Log out</a></p>
-<p><a href="/admin/users/new">+ New user</a></p>
+<div class="toolbar">
+  <a class="btn" href="/admin/users/new">+ New user</a>
+  <a class="btn" href="/logout">Log out</a>
+</div>
 
-<table border="1">
+<h2>Active users</h2>
+<table>
   <tr>
     <th>ID</th>
     <th>Username</th>
     <th>Role</th>
     <th>Branch</th>
-    <th>Status</th>
     <th>Actions</th>
   </tr>
-  {% for user in users %}
+  {% for user in users if user.is_active %}
   <tr>
     <td>{{ user.id }}</td>
     <td>{{ user.username }}</td>
     <td>{{ user.role }}</td>
     <td>{{ branches.get(user.branch_id, "-") }}</td>
-    <td>{{ "Active" if user.is_active else "Deactivated" }}</td>
     <td>
       {% if user.role != "admin" %}
-        <a href="/admin/users/{{ user.id }}/edit">Edit</a>
-	<a href="/admin/users/{{ user.id }}/password">Reset password</a>
-      {% if user.is_active %}
-      	<form method="POST" action="/admin/users/{{ user.id }}/deactivate" style="display:inline;"
-	onsubmit="return confirm('Deactivate {{ user.username }}?');">
-        <button type="submit">Deactivate</button>
+        <a class="btn" href="/admin/users/{{ user.id }}/edit">Edit</a>
+        <a class="btn" href="/admin/users/{{ user.id }}/password">Reset password</a>
+        <form method="POST" action="/admin/users/{{ user.id }}/deactivate"
+              onsubmit="return confirm('Deactivate {{ user.username }}?');">
+          <button type="submit">Deactivate</button>
         </form>
-        {% endif %}
       {% endif %}
     </td>
   </tr>
+  {% endfor %}
+</table>
+
+<h2>Deactivated users</h2>
+<table>
+  <tr>
+    <th>ID</th>
+    <th>Username</th>
+    <th>Role</th>
+    <th>Branch</th>
+  </tr>
+  {% for user in users if not user.is_active %}
+  <tr>
+    <td>{{ user.id }}</td>
+    <td>{{ user.username }}</td>
+    <td>{{ user.role }}</td>
+    <td>{{ branches.get(user.branch_id, "-") }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No deactivated users.</td></tr>
   {% endfor %}
 </table>
