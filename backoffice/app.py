@@ -17,6 +17,8 @@ from stock_routes import stock_bp
 app.register_blueprint(stock_bp)
 from stock_views import stock_pages_bp
 app.register_blueprint(stock_pages_bp)
+from admin import admin_bp
+app.register_blueprint(admin_bp)
 
 # Webpage created when visiting localhost
 @app.route("/")
