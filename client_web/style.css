@@ -20,3 +20,19 @@ button {
   padding: 8px 16px;
   cursor: pointer;
 }
+
+.hidden {
+  display: none;
+}
+
+#status {
+  padding: 12px;
+  background: #f4f4f4;
+  white-space: pre-wrap;
+}
+
+#status.error {
+  background: transparent;
+  color: red;
+  padding: 0;
+}
