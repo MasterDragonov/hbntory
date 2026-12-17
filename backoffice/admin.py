@@ -109,3 +109,17 @@ def reset_password(user_id):
             return redirect("/admin/users")
 
     return render_template("user_password.html", user=user, error=error)
+
+@admin_bp.route("/users/<int:user_id>/deactivate", methods=["POST"])
+@admin_required
+def deactivate_user(user_id):
+    user = db.session.get(User, user_id)
+    if user is None:
+        return "User not found", 404
+    if user.role == ROLE_ADMIN:
+        return "The admin account can't be deactivated", 403
+
+    # SOFT delete: keep the row (history stays intact), just switch it off
+    user.is_active = False
+    db.session.commit()
+    return redirect("/admin/users")
