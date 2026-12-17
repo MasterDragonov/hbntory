@@ -11,4 +11,19 @@
     <tr><td colspan="3">No stock yet</td></tr>
   {% endfor %}
 </table>
+<form id="stock-form">
+  <label for="sku">Product</label>
+  <select id="sku" name="sku">
+    {% for sku, name in names.items() %}
+      <option value="{{ sku }}">{{ name }} ({{ sku }})</option>
+    {% endfor %}
+  </select>
+  <label for="quantity">Quantity</label>
+  <input type="number" id="quantity" name="quantity" min="1" value="1" required>
+
+  <button type="button" id="add-btn">Add</button>
+  <button type="button" id="remove-btn">Remove</button>
+
+  <p id="message"></p>
+</form>
 <a href="/logout">Log out</a>
