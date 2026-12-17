@@ -62,3 +62,4 @@ def check_stock():
 
     quantity = get_quantity(g.user.branch_id, sku)
     return jsonify({"sku": sku, "quantity": quantity})
+
