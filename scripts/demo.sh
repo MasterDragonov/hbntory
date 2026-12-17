@@ -42,11 +42,11 @@ pkill -f "flask --app app run" 2>/dev/null; sleep 1
 wait_http $B/login || { echo "App did not start; see /tmp/flask.log"; exit 1; }
 check "Anonymous GET /"                                  302 "$(code $B/)"
 login bad admin WRONG
-check "Wrong admin password, then /admin-test"           302 "$(code -b $T/bad $B/admin-test)"
+check "Wrong admin password, then /admin/users"           302 "$(code -b $T/bad $B/admin/users)"
 check "Login as nonexistent user"                        401 "$(code -d 'username=nobody&password=x' $B/login)"
 login admin admin "$ADMIN_PASSWORD"; login rich richmond_staff normaluser
-check "Admin GET /admin-test"                            200 "$(code -b $T/admin $B/admin-test)"
-check "Common user GET /admin-test"                      403 "$(code -b $T/rich $B/admin-test)"
+check "Admin GET /admin/users"                            200 "$(code -b $T/admin $B/admin/users)"
+check "Common user GET /admin/users"                      403 "$(code -b $T/rich $B/admin/users)"
 check "Admin GET /branch-stock (admin can't do stock)"   403 "$(code -b $T/admin $B/branch-stock)"
 check "Common user GET /branch-stock"                    200 "$(code -b $T/rich $B/branch-stock)"
 check "Branch isolation: Richmond sees no CBD SKU"       0   "$(curl -s -b $T/rich $B/branch-stock | grep -c HB-SWT-6201)"
@@ -90,6 +90,50 @@ sql "UPDATE users SET is_active=false WHERE username='richmond_staff';" >/dev/nu
 check "Same cookie after soft-delete is rejected"        302 "$(code -b $T/rich2 $B/branch-stock)"
 check "Soft-deleted user cannot log in again"            401 "$(code -d 'username=richmond_staff&password=normaluser' $B/login)"
 sql "UPDATE users SET is_active=true;" >/dev/null
+
+echo "== 8. Admin user management"
+RICH_ID="$(sql "SELECT id FROM users WHERE username='richmond_staff';")"
+ADMIN_ID="$(sql "SELECT id FROM users WHERE username='admin';")"
+RICH_BRANCH="$(sql "SELECT id FROM branches WHERE name='Richmond';")"
+sql "DELETE FROM users WHERE username IN ('tmp_demo_user','evil');" >/dev/null
+for p in /admin/users /admin/users/new /admin/users/$RICH_ID/edit /admin/users/$RICH_ID/password; do
+  check "Common user GET $p" 403 "$(code -b $T/rich $B$p)"
+done
+check "Common user POST create-user is refused"          403 "$(code -b $T/rich -d "username=evil&password=x&branch_id=$RICH_BRANCH" $B/admin/users/new)"
+sql "DELETE FROM users WHERE username='evil';" >/dev/null
+check "Anonymous GET /admin/users"                       302 "$(code $B/admin/users)"
+check "Admin GET /admin/users"                           200 "$(code -b $T/admin $B/admin/users)"
+check "Admin account cannot be edited"                   403 "$(code -b $T/admin $B/admin/users/$ADMIN_ID/edit)"
+check "Admin creates a user"                             302 "$(code -b $T/admin -d "username=tmp_demo_user&password=demo-pass-1&branch_id=$CBD_ID" $B/admin/users/new)"
+NEW_ID="$(sql "SELECT id FROM users WHERE username='tmp_demo_user';")"
+check "New user's password hash is pbkdf2:sha256"        1   "$(sql "SELECT count(*) FROM users WHERE id=$NEW_ID AND password_hash LIKE 'pbkdf2:sha256:%';")"
+check "New user can log in"                              302 "$(code -d 'username=tmp_demo_user&password=demo-pass-1' $B/login)"
+STOCK_BEFORE="$(sql "SELECT count(*) || '/' || coalesce(sum(quantity),0) FROM stock;")"
+check "Admin reassigns the user to Richmond"             302 "$(code -b $T/admin -d "username=tmp_demo_user&branch_id=$RICH_BRANCH" $B/admin/users/$NEW_ID/edit)"
+check "User's branch changed"                            "$RICH_BRANCH" "$(sql "SELECT branch_id FROM users WHERE id=$NEW_ID;")"
+check "Stock rows untouched by the reassignment"         "$STOCK_BEFORE" "$(sql "SELECT count(*) || '/' || coalesce(sum(quantity),0) FROM stock;")"
+check "Admin resets the password"                        302 "$(code -b $T/admin -d "password=new-pass-2&confirm=new-pass-2" $B/admin/users/$NEW_ID/password)"
+check "Old password no longer works"                     401 "$(code -d 'username=tmp_demo_user&password=demo-pass-1' $B/login)"
+check "New password works"                               302 "$(code -d 'username=tmp_demo_user&password=new-pass-2' $B/login)"
+sql "DELETE FROM users WHERE username='tmp_demo_user';" >/dev/null
+
+echo "== 9. Soft delete (deactivate)"
+sql "DELETE FROM users WHERE username='tmp_soft';" >/dev/null
+code -b $T/admin -d "username=tmp_soft&password=soft-pass-1&branch_id=$CBD_ID" $B/admin/users/new >/dev/null
+SOFT_ID="$(sql "SELECT id FROM users WHERE username='tmp_soft';")"
+login soft tmp_soft soft-pass-1
+check "User works before deactivation"                   200 "$(code -b $T/soft $B/branch-stock)"
+STOCK_SNAP="$(sql "SELECT count(*) || '/' || coalesce(sum(quantity),0) FROM stock;")"
+check "Anonymous POST deactivate"                        302 "$(code -X POST $B/admin/users/$SOFT_ID/deactivate)"
+check "Common user POST deactivate"                      403 "$(code -b $T/rich -X POST $B/admin/users/$SOFT_ID/deactivate)"
+check "Still active after those refusals"                1   "$(sql "SELECT count(*) FROM users WHERE id=$SOFT_ID AND is_active;")"
+check "Admin account cannot be deactivated"              403 "$(code -b $T/admin -X POST $B/admin/users/$ADMIN_ID/deactivate)"
+check "Admin deactivates the user"                       302 "$(code -b $T/admin -X POST $B/admin/users/$SOFT_ID/deactivate)"
+check "Row kept, flag off (soft, not hard delete)"       1   "$(sql "SELECT count(*) FROM users WHERE id=$SOFT_ID AND is_active=false;")"
+check "That user's open session is rejected"             302 "$(code -b $T/soft $B/branch-stock)"
+check "Deactivated user cannot log in"                   401 "$(code -d 'username=tmp_soft&password=soft-pass-1' $B/login)"
+check "Stock untouched by deactivation"                  "$STOCK_SNAP" "$(sql "SELECT count(*) || '/' || coalesce(sum(quantity),0) FROM stock;")"
+sql "DELETE FROM users WHERE username='tmp_soft';" >/dev/null
 
 echo; echo "RESULT: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
