@@ -117,5 +117,23 @@ check "Old password no longer works"                     401 "$(code -d 'usernam
 check "New password works"                               302 "$(code -d 'username=tmp_demo_user&password=new-pass-2' $B/login)"
 sql "DELETE FROM users WHERE username='tmp_demo_user';" >/dev/null
 
+echo "== 9. Soft delete (deactivate)"
+sql "DELETE FROM users WHERE username='tmp_soft';" >/dev/null
+code -b $T/admin -d "username=tmp_soft&password=soft-pass-1&branch_id=$CBD_ID" $B/admin/users/new >/dev/null
+SOFT_ID="$(sql "SELECT id FROM users WHERE username='tmp_soft';")"
+login soft tmp_soft soft-pass-1
+check "User works before deactivation"                   200 "$(code -b $T/soft $B/branch-stock)"
+STOCK_SNAP="$(sql "SELECT count(*) || '/' || coalesce(sum(quantity),0) FROM stock;")"
+check "Anonymous POST deactivate"                        302 "$(code -X POST $B/admin/users/$SOFT_ID/deactivate)"
+check "Common user POST deactivate"                      403 "$(code -b $T/rich -X POST $B/admin/users/$SOFT_ID/deactivate)"
+check "Still active after those refusals"                1   "$(sql "SELECT count(*) FROM users WHERE id=$SOFT_ID AND is_active;")"
+check "Admin account cannot be deactivated"              403 "$(code -b $T/admin -X POST $B/admin/users/$ADMIN_ID/deactivate)"
+check "Admin deactivates the user"                       302 "$(code -b $T/admin -X POST $B/admin/users/$SOFT_ID/deactivate)"
+check "Row kept, flag off (soft, not hard delete)"       1   "$(sql "SELECT count(*) FROM users WHERE id=$SOFT_ID AND is_active=false;")"
+check "That user's open session is rejected"             302 "$(code -b $T/soft $B/branch-stock)"
+check "Deactivated user cannot log in"                   401 "$(code -d 'username=tmp_soft&password=soft-pass-1' $B/login)"
+check "Stock untouched by deactivation"                  "$STOCK_SNAP" "$(sql "SELECT count(*) || '/' || coalesce(sum(quantity),0) FROM stock;")"
+sql "DELETE FROM users WHERE username='tmp_soft';" >/dev/null
+
 echo; echo "RESULT: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
