@@ -23,6 +23,7 @@
 
   <button type="button" id="add-btn">Add</button>
   <button type="button" id="remove-btn">Remove</button>
+  <button type="button" id="check-btn">Check quantity</button>
 
   <p id="message"></p>
 </form>
@@ -58,11 +59,24 @@ document.getElementById("remove-btn").addEventListener("click", async () => {
   const data = await response.json();
  
   if (response.ok) {
-// autorefresh the page once modifications have been set by user
     message.textContent = location.reload();
   } else {
     message.textContent = "Error: " + JSON.stringify(data);
   }
 });
+// check quantity button functionality
+document.getElementById("check-btn").addEventListener("click", async () => {
+  const sku = document.getElementById("sku").value;   // the selected product
+
+  // GET request: the sku goes in the URL, not in a FormData body
+  const response = await fetch("/check-stock?sku=" + encodeURIComponent(sku));
+  const data = await response.json();
+
+  if (response.ok) {
+    message.textContent = data.sku + ": " + data.quantity + " in stock";
+  } else {
+    message.textContent = "Error: " + JSON.stringify(data);
+  }
+}); 
 </script>
 <a href="/logout">Log out</a>
