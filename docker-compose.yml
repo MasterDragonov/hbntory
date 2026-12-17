@@ -39,5 +39,17 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  ai_service:
+    build: ./ai_service
+    ports:
+      - "8002:8002"
+    env_file:
+      - path: ./ai_service/.env
+        required: false
+    environment:
+      - MCP_SERVER_URL=http://product_mcp_server:8001/mcp
+    depends_on:
+      - product_mcp_server
+
 volumes:
   pgdata:
