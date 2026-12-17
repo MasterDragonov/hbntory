@@ -20,3 +20,8 @@ UNIQUE (branch_id, product_sku)  uq_stock_branch_product
 - The Product API hides discontinued products unless include_discontinued=true.
   Stock may reference a discontinued SKU (seeded: HB-OLD-1301); consumers must handle it.
 - Admin never manages stock (403). Common users only touch their own branch (403).
+
+## Database roles
+- hbntory (owner): used by the backoffice, full access.
+- mcp_readonly: used by the MCP server only. SELECT on stock and branches. No access to users (password hashes), no writes, no DDL.
+  Created by db/create_readonly_role.sql via scripts/create_readonly_role.sh (run after seed.py: the tables must exist).
