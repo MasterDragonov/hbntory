@@ -10,7 +10,7 @@ MCP_URL = os.getenv("MCP_SERVER_URL", "http://localhost:8001/mcp")
 
 agent = Agent(
     name="inventory_agent",
-    model=LiteLlm(model="ollama_chat/llama3.2:3b"),
+    model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     instruction="""You are an inventory agent. Only print the results gathered from the MCP, no extra information.
     Use the connected MCP tools to answer questions about products and stock.
     
