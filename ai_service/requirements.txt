@@ -2,3 +2,4 @@ google-adk
 python-dotenv
 litellm
 google-genai
+google-adk[mcp]
